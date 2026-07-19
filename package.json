@@ -13,6 +13,7 @@
     "lint": "biome lint . && oxlint .",
     "check": "bun run format:check && bun run lint && bun run typecheck && bun test && bun run openapi:check",
     "test": "bun test",
+    "test:coverage": "bun test --coverage",
     "test:unit": "bun test test/unit",
     "test:integration": "bun test test/integration",
     "db:generate": "drizzle-kit generate",

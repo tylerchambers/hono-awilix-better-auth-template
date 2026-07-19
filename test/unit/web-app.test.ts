@@ -58,4 +58,90 @@ describe("HTTP API", () => {
     expect(response.status).toBe(404);
     expect(response.headers.get("x-content-type-options")).toBe("nosniff");
   });
+  test("forwards auth requests and permits trusted CORS origins", async () => {
+    const authRequests: Request[] = [];
+    const registerUser = new RegisterUser({
+      authenticator: new FakeAuthenticator(),
+      userRepository: new FakeUserRepository(),
+    });
+    const webApp = createApp({
+      registerUser,
+      auth: {
+        handler: (authRequest: Request) => {
+          authRequests.push(authRequest);
+          return new Response("auth");
+        },
+        options: { trustedOrigins: ["https://trusted.test"] },
+      } as never,
+      logger: { error() {} } as never,
+    });
+    const response = await webApp.request("/api/auth/session", {
+      headers: { origin: "https://trusted.test" },
+    });
+    expect(await response.text()).toBe("auth");
+    expect(authRequests).toHaveLength(1);
+
+    const preflight = await webApp.request("/api/auth/session", {
+      method: "OPTIONS",
+      headers: {
+        origin: "https://untrusted.test",
+        "access-control-request-method": "POST",
+      },
+    });
+    expect(preflight.headers.get("access-control-allow-origin")).toBeNull();
+  });
+
+  test("maps duplicate registration and logs unexpected failures", async () => {
+    const repository = new FakeUserRepository();
+    repository.users.push(
+      new (await import("../../src/domain/user.ts")).User({
+        id: "existing" as never,
+        email: "user@example.com",
+        name: "User",
+        emailVerified: false,
+        image: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      }),
+    );
+    const duplicateApp = createApp({
+      registerUser: new RegisterUser({
+        authenticator: new FakeAuthenticator(),
+        userRepository: repository,
+      }),
+      auth: { handler: () => new Response(), options: {} } as never,
+      logger: { error() {} } as never,
+    });
+    expect(
+      (
+        await duplicateApp.request("/v1/registrations", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            email: "user@example.com",
+            name: "User",
+            password: "very-secure-password",
+          }),
+        })
+      ).status,
+    ).toBe(409);
+
+    const errors: unknown[] = [];
+    const failingApp = createApp({
+      registerUser: { execute: async () => Promise.reject(new Error("boom")) } as never,
+      auth: { handler: () => new Response(), options: {} } as never,
+      logger: { error: (...args: unknown[]) => errors.push(args) } as never,
+    });
+    const failed = await failingApp.request("/v1/registrations", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        email: "user@example.com",
+        name: "User",
+        password: "very-secure-password",
+      }),
+    });
+    expect(failed.status).toBe(500);
+    expect(errors).toHaveLength(1);
+  });
 });
