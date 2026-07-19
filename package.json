@@ -1,0 +1,47 @@
+{
+  "name": "hono-awilix-better-auth-template",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun --watch src/bootstrap/server.ts",
+    "start": "bun src/bootstrap/server.ts",
+    "build": "bun build src/bootstrap/server.ts --target=bun --outdir=dist",
+    "typecheck": "tsc --noEmit",
+    "format": "biome format --write .",
+    "format:check": "biome format .",
+    "lint": "biome lint . && oxlint .",
+    "check": "bun run format:check && bun run lint && bun run typecheck && bun test && bun run openapi:check",
+    "test": "bun test",
+    "test:unit": "bun test test/unit",
+    "test:integration": "bun test test/integration",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "db:studio": "drizzle-kit studio",
+    "openapi:generate": "openapi-typescript openapi/openapi.yaml -o src/web/generated/openapi.ts && openapi-zod-client openapi/openapi.yaml -o src/web/generated/client.ts --export-schemas --export-types --strict-objects --all-readonly",
+    "openapi:check": "bun run openapi:generate && git diff --exit-code -- src/web/generated"
+  },
+  "engines": {
+    "bun": ">=1.3.0"
+  },
+  "dependencies": {
+    "@hono/zod-validator": "^0.9.0",
+    "@zodios/core": "^10.9.6",
+    "awilix": "^13.0.5",
+    "better-auth": "^1.6.23",
+    "drizzle-orm": "^0.45.2",
+    "hono": "^4.12.31",
+    "pino": "^10.3.1",
+    "postgres": "^3.4.9",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.5.4",
+    "@types/bun": "^1.3.14",
+    "drizzle-kit": "^0.31.10",
+    "openapi-typescript": "^7.13.0",
+    "openapi-zod-client": "^1.18.3",
+    "oxlint": "^1.74.0",
+    "typescript": "5.9.3"
+  }
+}
