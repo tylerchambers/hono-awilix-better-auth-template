@@ -1,0 +1,5 @@
+[test]
+coverage = true
+coverageSkipTestFiles = true
+coverageThreshold = { line = 0.99, function = 0.99, statement = 0.99 }
+coveragePathIgnorePatterns = ["src/web/generated/**", "test/**"]
